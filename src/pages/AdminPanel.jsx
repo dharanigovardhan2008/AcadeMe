@@ -4,12 +4,16 @@ import {
     CheckCircle, MessageCircle, Send, Bell, BellRing, Star, Link as LinkIcon, 
     ExternalLink, Edit2, Search, X, ChevronDown, RefreshCw, Clock, LayoutDashboard 
 } from 'lucide-react';
-import { collection, getDocs, doc, updateDoc, deleteDoc, addDoc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, doc, updateDoc, deleteDoc, addDoc, setDoc, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { clearCoursesCache } from '../context/DataContext';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 // ─── PREMIUM CSS INJECTION ──────────────────────────────────────────────
 const GLOBAL_CSS = `
@@ -967,6 +971,154 @@ const MessagesTab = () => {
     );
 };
 
+// ─── CLASSROOMS MANAGEMENT ───────────────────────────────────────────────────
+const ClassroomsManagement = () => {
+    const [loading, setLoading] = useState(false);
+    const [fileText, setFileText] = useState('');
+    const [error, setError] = useState('');
+    const [status, setStatus] = useState('');
+
+    const handleFileUpload = async (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        if(file.type !== 'application/pdf') {
+            setError('Please upload a valid PDF file.');
+            return;
+        }
+        setLoading(true);
+        setError('');
+        setStatus('');
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+            let fullText = '';
+            for(let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                // Join items. To keep columns separated, we can add a tab when there is a significant X distance gap, but simple space is safer.
+                // However, PDF text extraction loses column formatting. We'll join with tabs if x difference is large, else space.
+                let lastY = -1;
+                let textLines = [];
+                let currentLine = [];
+                for(const item of textContent.items) {
+                    if(lastY !== -1 && Math.abs(item.transform[5] - lastY) > 5) {
+                        textLines.push(currentLine.join('    '));
+                        currentLine = [];
+                    }
+                    currentLine.push(item.str);
+                    lastY = item.transform[5];
+                }
+                if(currentLine.length > 0) textLines.push(currentLine.join('    '));
+                
+                fullText += textLines.join('\n') + '\n';
+            }
+            setFileText(fullText);
+            setStatus('PDF parsed! Please review and format the text before saving. Use tabs or multiple spaces (    ) to separate columns: CourseCode, CourseName, Classroom, Faculty, Slot.');
+        } catch (err) {
+            console.error(err);
+            setError('Failed to parse PDF.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveClassrooms = async () => {
+        if(!fileText.trim()) return;
+        setLoading(true);
+        setError('');
+        setStatus('Saving to database...');
+        try {
+            const lines = fileText.split('\n').map(l => l.trim()).filter(Boolean);
+            const classrooms = [];
+            for (const line of lines) {
+                const lower = line.toLowerCase();
+                if (lower.includes("final room number") || lower.includes("course - faculty")) continue; // Skip header
+
+                const parts = line.split(/[\t]+| {2,}/).map(s=>s.trim()).filter(Boolean);
+                
+                if (parts.length >= 4) {
+                    // Correct extraction order from the end:
+                    // Last element: Final Room Number (Classroom)
+                    // Second to last: Slot
+                    // Third to last: Faculty Name
+                    const classroom = parts[parts.length - 1];
+                    const slot = parts[parts.length - 2];
+                    const faculty = parts.length >= 5 ? parts[parts.length - 3] : '';
+                    
+                    // Course name is everything between courseCode (index 0) and the faculty/slot
+                    const nameEndIndex = parts.length >= 5 ? parts.length - 3 : parts.length - 2;
+                    const courseName = parts.slice(1, nameEndIndex).join(' ');
+
+                    classrooms.push({
+                        courseCode: parts[0],
+                        courseName: courseName,
+                        faculty: faculty,
+                        slot: slot,
+                        classroom: classroom
+                    });
+                } else if (parts.length === 3) {
+                    classrooms.push({
+                        courseCode: parts[0],
+                        courseName: parts[1],
+                        faculty: '',
+                        slot: '',
+                        classroom: parts[2]
+                    });
+                }
+            }
+            
+            // Save entire array as a single document
+            await setDoc(doc(db, 'appData', 'classrooms'), {
+                data: classrooms,
+                updatedAt: new Date().toISOString()
+            });
+
+            setStatus(`Successfully saved ${classrooms.length} entries to the database! (Stored efficiently as 1 document)`);
+            setFileText('');
+        } catch(e) {
+            console.error(e);
+            setError('Failed to generate JSON.');
+            setStatus('');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <StyledCard>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}}>
+                <h3 style={{fontWeight:'800',fontSize:'1.5rem', color:'#111827', margin:0}}>Upload Classroom PDF</h3>
+                <a href="/classrooms" style={{textDecoration:'none'}}>
+                    <PillButton variant="soft-blue"><ExternalLink size={14}/> View All Classrooms</PillButton>
+                </a>
+            </div>
+            
+            <div style={{marginBottom:'1.5rem'}}>
+                <label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'10px', display:'block'}}>Select Classroom Allocation PDF</label>
+                <input type="file" accept="application/pdf" onChange={handleFileUpload} className="premium-input" style={{padding:'10px'}} disabled={loading} />
+            </div>
+
+            {error && <div style={{padding:'12px', background:'#FEE2E2', color:'#EF4444', borderRadius:'8px', marginBottom:'1rem', fontSize:'0.9rem', fontWeight:'600'}}>{error}</div>}
+            {status && <div style={{padding:'12px', background:'#DBEAFE', color:'#3B82F6', borderRadius:'8px', marginBottom:'1rem', fontSize:'0.9rem', fontWeight:'600'}}>{status}</div>}
+
+            <div style={{marginBottom:'1.5rem'}}>
+                <label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'10px', display:'block'}}>Extracted Data (Review before saving)</label>
+                <textarea 
+                    value={fileText} 
+                    onChange={e => setFileText(e.target.value)}
+                    className="premium-input" 
+                    style={{minHeight:'250px', resize:'vertical', fontFamily:'monospace', fontSize:'0.85rem', lineHeight:'1.5'}} 
+                    placeholder="Parsed text will appear here. Format: CourseCode    CourseName    Classroom    Faculty    Slot"
+                />
+            </div>
+
+            <PillButton onClick={handleSaveClassrooms} disabled={loading || !fileText.trim()} variant="primary" style={{padding:'12px 24px'}}>
+                {loading ? 'Processing...' : 'Save Classrooms'}
+            </PillButton>
+        </StyledCard>
+    );
+};
+
 // ─── MAIN ADMIN PANEL ─────────────────────────────────────────────────────────
 const AdminPanel = () => {
     const { user, loading: authLoading } = useAuth();
@@ -978,8 +1130,9 @@ const AdminPanel = () => {
     const TABS = [
         {id:'overview',label:'Overview'}, {id:'user management',label:'Users'}, 
         {id:'faculty',label:'Faculty'}, {id:'courses',label:'Courses'}, 
-        {id:'resources',label:'Resources'}, {id:'updates',label:'Updates'},
-        {id:'reviews',label:'Reviews'}, {id:'messages',label:'Messages'}
+        {id:'resources',label:'Resources'}, {id:'classrooms',label:'Classrooms'},
+        {id:'updates',label:'Updates'}, {id:'reviews',label:'Reviews'}, 
+        {id:'messages',label:'Messages'}
     ];
 
     if(authLoading) return <div style={{textAlign:'center',padding:'50px', color: '#6B7280'}}>Checking permissions...</div>;
@@ -1023,6 +1176,7 @@ const AdminPanel = () => {
                 {activeTab === 'faculty' && <FacultyManagement/>}
                 {activeTab === 'courses' && <CoursesManagement/>}
                 {activeTab === 'resources' && <ResourcesManagement/>}
+                {activeTab === 'classrooms' && <ClassroomsManagement/>}
                 {activeTab === 'updates' && (
                     <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))', gap:'1.5rem'}}>
                         <div style={{display:'flex', flexDirection:'column', gap:'1.5rem'}}>

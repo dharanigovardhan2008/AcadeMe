@@ -27,3 +27,6 @@ dist-ssr
 *.sln
 *.sw?
 .env.local
+# Markdown files
+*.md
+!README.md

@@ -77,7 +77,7 @@ const Login = () => {
             }
         } catch (error) {
             console.error(error);
-            setError('Google Sign-In failed.');
+            setError(`Google Sign-In failed: ${error.message}`);
             setLoading(false);
         }
     };

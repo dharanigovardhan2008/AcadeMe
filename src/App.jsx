@@ -26,6 +26,8 @@ import CompleteProfile from "./pages/CompleteProfile";
 import FacultyReviews from "./pages/FacultyReviews";
 import CommonCourses from "./pages/CommonCourses";
 import Leaderboard from "./pages/Leaderboard";
+import ClassroomFinder from "./pages/ClassroomFinder";
+import COChecklist from "./pages/COChecklist";
 
 // ── ProtectedRoute ───────────────────────────────────────────────────────────
 const ProtectedRoute = ({ children }) => {
@@ -258,6 +260,24 @@ const AppContent = () => {
           element={
             <ProtectedRoute>
               <AdminPanel />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/classrooms"
+          element={
+            <ProtectedRoute>
+              <ClassroomFinder />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/co-checklist"
+          element={
+            <ProtectedRoute>
+              <COChecklist />
             </ProtectedRoute>
           }
         />

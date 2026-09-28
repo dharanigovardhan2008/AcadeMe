@@ -475,13 +475,21 @@ const AttendanceTracker = () => {
       display: grid;
       grid-template-columns: 32px 1fr auto;
       align-items: center;
-      column-gap: 1rem;
-      row-gap: 0.65rem;
-      padding: 1.1rem 0;
-      border-bottom: 1px solid #F9FAFB;
-      transition: opacity 0.25s ease;
+      column-gap: 1.25rem;
+      row-gap: 1rem;
+      padding: 1.25rem;
+      background: #FFFFFF;
+      border: 1px solid #F3F4F6;
+      border-radius: 24px;
+      margin-bottom: 1rem;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
     }
-    .list-item:last-child { border-bottom: none; }
+    .list-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.06), 0 12px 16px -8px rgba(0, 0, 0, 0.04);
+      border-color: #E5E7EB;
+    }
     .list-item.is-deleting { opacity: 0.4; pointer-events: none; }
 
     .item-index {
@@ -913,18 +921,19 @@ const AttendanceTracker = () => {
                 const safe = plan.safe;
                 const isConfirming = confirmingId === s.id;
                 const isDeleting = deletingId === s.id;
-                const meta = [s.courseCode, s.facultyName].filter(Boolean).join(' · ');
-
                 return (
                   <div className={`list-item ${isDeleting ? 'is-deleting' : ''}`} key={s.id || s.name}>
                     <div className="item-index">{index + 1}</div>
 
                     <div className="item-info">
                       <h3 className="item-title">{s.name}</h3>
-                      <div className="item-subtitle">
+                      <div className="item-subtitle" style={{marginBottom: '0.4rem'}}>
                         Attended: {s.attended} / {s.total} classes
                       </div>
-                      {meta && <div className="item-meta-pill">{meta}</div>}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                          {s.courseCode && <span className="item-meta-pill" style={{background: '#F3F4F6', color: '#4B5563'}}>{s.courseCode}</span>}
+                          {s.facultyName && <span className="item-meta-pill" style={{background: '#F0FDFA', color: '#0F766E'}}>{s.facultyName}</span>}
+                      </div>
                     </div>
 
                     {isConfirming ? (
