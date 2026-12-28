@@ -30,3 +30,11 @@ dist-ssr
 # Markdown files
 *.md
 !README.md
+!ANDROID.md
+
+# Android: keys never, generated project not needed
+*.keystore
+*.jks
+*.base64
+android/*
+!android/twa-manifest.json

@@ -19,7 +19,7 @@ messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || payload.data?.title || "AcadeMe";
   // data.url / data.type come from notify.py — used to deep-link on click
   // (e.g. attendance reminders open the Attendance Tracker page directly)
-  const targetUrl = payload.data?.url || payload.fcmOptions?.link || "https://acade-me.vercel.app";
+  const targetUrl = payload.data?.url || payload.fcmOptions?.link || "/";
   const notifType = payload.data?.type || "general";
 
   const options = {
@@ -38,40 +38,73 @@ messaging.onBackgroundMessage((payload) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "https://acade-me.vercel.app";
+  // Links that point at the old host stay inside the app on this origin
+  let target = new URL(event.notification.data?.url || "/", self.location.origin);
+  if (target.hostname === "acade-me.vercel.app") {
+    target = new URL(target.pathname + target.search + target.hash, self.location.origin);
+  }
+  const url = target.href;
+  const internal = target.origin === self.location.origin;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url.includes("acade-me") && "focus" in client) {
-          // App is already open — focus it and tell it where to navigate
-          // (SPA client-side routing can't be driven by a full page load)
-          client.postMessage({ type: "NOTIFICATION_CLICK", url });
-          return client.focus();
-        }
+      const client = internal && clientList.find((c) => c.url.startsWith(self.location.origin));
+      if (client) {
+        // SPA routing: tell the open app where to navigate
+        client.postMessage({ type: "NOTIFICATION_CLICK", url });
+        return client.focus();
       }
       return clients.openWindow(url);
     })
   );
 });
 
-/* Cache */
-const CACHE_NAME = "acade-me-v3";
+/* Cache: only same-origin static files. API, Firebase and auth traffic is never touched. */
+const CACHE_NAME = "acade-me-v4";
+const PRECACHE = ["/offline.html", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
-  console.log("SW installed");
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(PRECACHE)));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
-    )
+    caches.keys()
+      .then((names) => Promise.all(
+        names.filter((n) => n.startsWith("acade-me-") && n !== CACHE_NAME).map((n) => caches.delete(n))
+      ))
+      .then(() => clients.claim())
   );
-  e.waitUntil(clients.claim());
 });
 
 self.addEventListener("fetch", (e) => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Pages: always from the network; offline page if that fails
+  if (req.mode === "navigate") {
+    e.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
+    return;
+  }
+
+  // Vite's hashed build files never change, so cache-first is safe
+  if (url.pathname.startsWith("/assets/")) {
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+        // the SPA rewrite answers missing files with HTML: do not cache that
+        if (res.ok && !(res.headers.get("content-type") || "").includes("text/html")) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE_NAME).then((c) => c.put(req, copy)));
+        }
+        return res;
+      }))
+    );
+    return;
+  }
+
+  if (PRECACHE.includes(url.pathname)) {
+    e.respondWith(fetch(req).catch(() => caches.match(req)));
+  }
 });

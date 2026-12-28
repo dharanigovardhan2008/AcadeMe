@@ -1,9 +1,26 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "app.vercel.acade_me.twa",
-    "sha256_cert_fingerprints": ["A8:4B:C1:40:AA:C3:23:D9:F3:31:39:C5:1B:28:BD:7F:B1:F8:36:36:FB:F6:2A:1D:7D:1D:68:20:6F:02:0C:B8"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.acade_me.twa",
+      "sha256_cert_fingerprints": [
+        "A8:4B:C1:40:AA:C3:23:D9:F3:31:39:C5:1B:28:BD:7F:B1:F8:36:36:FB:F6:2A:1D:7D:1D:68:20:6F:02:0C:B8"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.opsyl.academe",
+      "sha256_cert_fingerprints": [
+        "82:F6:E1:F7:1B:D4:C9:82:FF:7A:76:7A:5B:A7:B3:72:2A:5A:8A:96:F0:6B:07:FC:9F:D5:F1:22:3A:B4:F2:E7"
+      ]
+    }
   }
-}]
-
+]

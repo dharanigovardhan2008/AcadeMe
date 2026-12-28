@@ -65,7 +65,7 @@ const CompleteProfile = () => {
 
             // 3. Navigate to dashboard
             // Using window.location.href ensures a full refresh so AuthContext updates correctly
-            window.location.href = '/dashboard';
+            window.location.replace('/dashboard');
         } catch (error) {
             console.error("Error creating profile:", error);
             // Handle specific error where user needs to re-login to set password
