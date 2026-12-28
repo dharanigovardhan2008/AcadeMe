@@ -311,7 +311,7 @@ function App() {
               className="app-container"
               style={{ minHeight: "100vh" }}
             >
-              {!navigator.userAgent.includes('AcadeMeAndroid/') && <DownloadAppBanner />}
+              <DownloadAppBanner />
               <AppContent />
             </div>
           </DataProvider>

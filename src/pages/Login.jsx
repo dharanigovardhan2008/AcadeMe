@@ -6,37 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, LogIn, ShieldCheck, Eye, EyeOff, GraduationCap } from 'lucide-react';
 
 // --- IMPORTS FOR GOOGLE AUTH ---
-import { signInWithPopup, signInWithCredential, GoogleAuthProvider } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase"; 
 // -------------------------------
-
-async function googleSession() {
-    if (!navigator.userAgent.includes('AcadeMeAndroid/')) {
-        return signInWithPopup(auth, new GoogleAuthProvider());
-    }
-    const identity = window.AcadeMeIdentity;
-    if (!identity) throw new Error('Please update Android System WebView or use email sign-in.');
-    const token = await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-            identity.onmessage = null;
-            reject(new Error('Sign-in timed out. Please try again.'));
-        }, 90000);
-        identity.onmessage = ({ data }) => {
-            clearTimeout(timeout);
-            identity.onmessage = null;
-            if (data === 'unconfigured') reject(new Error('This build supports email sign-in only.'));
-            else if (data === 'failed') reject(new Error('Sign-in cancelled or unavailable. Try email instead.'));
-            else if (data === 'cancelled') reject(new Error('Account selection was cancelled.'));
-            else if (data === 'no-account') reject(new Error('Add a Google account on this phone and try again.'));
-            else if (data === 'busy') reject(new Error('Another sign-in is in progress.'));
-            else if (typeof data !== 'string' || data.split('.').length !== 3) reject(new Error('Invalid sign-in response.'));
-            else resolve(data);
-        };
-        identity.postMessage('google');
-    });
-    return signInWithCredential(auth, GoogleAuthProvider.credential(token));
-}
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -87,37 +60,23 @@ const Login = () => {
         }
     }, [user, awaitingEmailLogin, navigate]);
 
-    const [googleDestination, setGoogleDestination] = useState(null);
-    useEffect(() => {
-        if (!googleDestination) return;
-        if (user?.uid === googleDestination.uid) {
-            navigate(googleDestination.path, { replace: true });
-            return;
-        }
-        const timer = setTimeout(() => {
-            setGoogleDestination(null);
-            setLoading(false);
-            setError('Could not load your profile. Check your connection and try again.');
-        }, 15000);
-        return () => clearTimeout(timer);
-    }, [user, googleDestination, navigate]);
-
     const handleGoogleLogin = async () => {
-        if (loading) return;
-        setError('');
         setLoading(true);
         try {
-            const result = await googleSession();
+            const provider = new GoogleAuthProvider();
+            const result = await signInWithPopup(auth, provider);
             const user = result.user;
 
             const docRef = doc(db, "users", user.uid);
             const docSnap = await getDoc(docRef);
 
-            setGoogleDestination({
-                uid: user.uid,
-                path: docSnap.exists() ? '/dashboard' : '/complete-profile'
-            });
+            if (docSnap.exists()) {
+                navigate('/dashboard', { replace: true });
+            } else {
+                navigate('/complete-profile', { replace: true }); 
+            }
         } catch (error) {
+            console.error(error);
             setError(`Google Sign-In failed: ${error.message}`);
             setLoading(false);
         }
@@ -540,7 +499,7 @@ const Login = () => {
                     <div className="auth-divider">Or sign in with</div>
 
                     {/* Full Width Exclusive Google Button */}
-                    <button onClick={handleGoogleLogin} disabled={loading} type="button" className="auth-google-btn" title="Sign in with Google">
+                    <button onClick={handleGoogleLogin} type="button" className="auth-google-btn" title="Sign in with Google">
                         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style={{ width: '22px', height: '22px' }} />
                         Continue with Google
                     </button>

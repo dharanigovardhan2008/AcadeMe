@@ -9,7 +9,7 @@ const NotificationPrompt = () => {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (user?.uid && 'Notification' in window) {
+    if (user?.uid) {
       const permission = Notification.permission;
       // Use sessionStorage so it resets every time they open the app afresh
       const dismissedThisSession = sessionStorage.getItem('notificationPromptDismissed');
