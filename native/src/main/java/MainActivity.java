@@ -15,19 +15,17 @@ import androidx.credentials.*;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.*;
 import java.util.Collections;
-import java.util.Scanner;
 
 public final class MainActivity extends ComponentActivity {
     private static final String HOST = "acade-me.vercel.app";
     private static final String ORIGIN = "https://" + HOST;
-    private static final int BLUE = 0xff0753ce, PINK = 0xfff7dcef;
+    private static final int PINK = 0xfff7dcef;
     private FrameLayout root;
-    private WebView site, intro;
+    private WebView site;
     private Button retry;
     private ValueCallback<Uri[]> chooser;
-    private boolean opening = true, failed, authenticating;
+    private boolean failed, authenticating;
     private final Runnable loadTimeout = this::timeout;
-    private long earliest;
     private final CancellationSignal cancellation = new CancellationSignal();
 
     private static boolean internal(Uri uri) {
@@ -64,22 +62,16 @@ public final class MainActivity extends ComponentActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
-        intro = new WebView(this);
-        intro.setBackgroundColor(BLUE);
-        intro.getSettings().setAllowFileAccess(false);
-        intro.getSettings().setAllowContentAccess(false);
-        root.addView(intro);
-        try (Scanner html = new Scanner(getAssets().open("intro.html"), "UTF-8")) {
-            intro.loadDataWithBaseURL(null, html.useDelimiter("\\A").next(), "text/html", "UTF-8", null);
-        } catch (java.io.IOException ignored) { /* Solid brand color fallback */ }
-        earliest = SystemClock.uptimeMillis() + 1850;
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window,root);
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
         retry = new Button(this);
         retry.setText("Unable to load AcadeMe. Tap to retry");
         retry.setVisibility(View.GONE);
         retry.setOnClickListener(v -> {
             retry.setVisibility(View.GONE);
             failed = false;
-            site.loadUrl(ORIGIN + "/");
+            site.loadUrl(ORIGIN + "/dashboard");
             root.removeCallbacks(loadTimeout); root.postDelayed(loadTimeout, 15000);
         });
         root.addView(retry, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
@@ -87,10 +79,11 @@ public final class MainActivity extends ComponentActivity {
         WebSettings cfg = site.getSettings();
         cfg.setJavaScriptEnabled(true);
         cfg.setDomStorageEnabled(true);
+        cfg.setCacheMode(WebSettings.LOAD_DEFAULT);
         cfg.setAllowFileAccess(false);
         cfg.setAllowContentAccess(false);
         cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        cfg.setUserAgentString(cfg.getUserAgentString() + " AcadeMeAndroid/2");
+        cfg.setUserAgentString(cfg.getUserAgentString() + " AcadeMeAndroid/3");
         // Older deployed pages read Notification.permission without a feature check.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(site,
@@ -107,14 +100,19 @@ public final class MainActivity extends ComponentActivity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
                 if (internal(req.getUrl())) return false;
-                if (req.hasGesture() || req.isRedirect()) external(req.getUrl());
+                String host = req.getUrl().getHost();
+                if ("accounts.google.com".equalsIgnoreCase(host) ||
+                    "edutrackr-5def9.firebaseapp.com".equalsIgnoreCase(host)) {
+                    Toast.makeText(MainActivity.this, "Please reopen AcadeMe to refresh sign-in.", Toast.LENGTH_LONG).show();
+                    return true;
+                }
+                if (req.hasGesture()) external(req.getUrl());
                 return true;
             }
             @Override public void onPageCommitVisible(WebView v, String url) {
                 if (internal(Uri.parse(url)) && !failed) {
                     retry.setVisibility(View.GONE);
-                    if (opening) waitForScreen();
-                    else root.removeCallbacks(loadTimeout);
+                    root.removeCallbacks(loadTimeout);
                 }
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
@@ -142,30 +140,9 @@ public final class MainActivity extends ComponentActivity {
             }
         });
         root.removeCallbacks(loadTimeout); root.postDelayed(loadTimeout,15000);
-        site.loadUrl(ORIGIN + "/");
+        site.loadUrl(ORIGIN + "/dashboard");
     }
 
-    private void waitForScreen() {
-        if (!opening || failed || isDestroyed()) return;
-        site.evaluateJavascript("Boolean(document.querySelector('#root')?.childElementCount && location.pathname !== '/')", ready -> {
-            if (failed || !opening || isDestroyed()) return;
-            if ("true".equals(ready)) root.postDelayed(this::reveal,Math.max(0,earliest-SystemClock.uptimeMillis()));
-            else root.postDelayed(this::waitForScreen,120);
-        });
-    }
-    private void reveal() {
-        if (!opening || failed || isDestroyed()) return;
-        opening = false;
-        root.removeCallbacks(loadTimeout);
-        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(),root);
-        bars.setAppearanceLightStatusBars(true);
-        bars.setAppearanceLightNavigationBars(true);
-        intro.animate().alpha(0).setDuration(260).withEndAction(() -> {
-            root.removeView(intro);
-            intro.destroy();
-            intro = null;
-        }).start();
-    }
     private void timeout() {
         if (!isDestroyed()) showRetry();
     }
@@ -193,7 +170,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void google(JavaScriptReplyProxy reply) {
-        if (authenticating) return;
+        if (authenticating) { reply.postMessage("busy"); return; }
         if (BuildConfig.GOOGLE_CLIENT.isEmpty()) { reply.postMessage("unconfigured"); return; }
         authenticating = true;
         var option = new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_CLIENT).build();
@@ -211,7 +188,12 @@ public final class MainActivity extends ComponentActivity {
             }
             @Override public void onError(GetCredentialException err) {
                 authenticating = false;
-                if (!isDestroyed()) reply.postMessage("failed");
+                if (isDestroyed()) return;
+                if (err instanceof androidx.credentials.exceptions.GetCredentialCancellationException)
+                    reply.postMessage("cancelled");
+                else if (err instanceof androidx.credentials.exceptions.NoCredentialException)
+                    reply.postMessage("no-account");
+                else reply.postMessage("failed");
             }
         });
     }
@@ -221,7 +203,6 @@ public final class MainActivity extends ComponentActivity {
         cancellation.cancel();
         if (chooser != null) chooser.onReceiveValue(null);
         root.removeAllViews();
-        if (intro != null) { intro.animate().cancel(); intro.destroy(); }
         site.destroy();
         super.onDestroy();
     }

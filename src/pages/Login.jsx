@@ -27,6 +27,10 @@ async function googleSession() {
             identity.onmessage = null;
             if (data === 'unconfigured') reject(new Error('This build supports email sign-in only.'));
             else if (data === 'failed') reject(new Error('Sign-in cancelled or unavailable. Try email instead.'));
+            else if (data === 'cancelled') reject(new Error('Account selection was cancelled.'));
+            else if (data === 'no-account') reject(new Error('Add a Google account on this phone and try again.'));
+            else if (data === 'busy') reject(new Error('Another sign-in is in progress.'));
+            else if (typeof data !== 'string' || data.split('.').length !== 3) reject(new Error('Invalid sign-in response.'));
             else resolve(data);
         };
         identity.postMessage('google');
@@ -83,7 +87,24 @@ const Login = () => {
         }
     }, [user, awaitingEmailLogin, navigate]);
 
+    const [googleDestination, setGoogleDestination] = useState(null);
+    useEffect(() => {
+        if (!googleDestination) return;
+        if (user?.uid === googleDestination.uid) {
+            navigate(googleDestination.path, { replace: true });
+            return;
+        }
+        const timer = setTimeout(() => {
+            setGoogleDestination(null);
+            setLoading(false);
+            setError('Could not load your profile. Check your connection and try again.');
+        }, 15000);
+        return () => clearTimeout(timer);
+    }, [user, googleDestination, navigate]);
+
     const handleGoogleLogin = async () => {
+        if (loading) return;
+        setError('');
         setLoading(true);
         try {
             const result = await googleSession();
@@ -92,13 +113,11 @@ const Login = () => {
             const docRef = doc(db, "users", user.uid);
             const docSnap = await getDoc(docRef);
 
-            if (docSnap.exists()) {
-                navigate('/dashboard', { replace: true });
-            } else {
-                navigate('/complete-profile', { replace: true }); 
-            }
+            setGoogleDestination({
+                uid: user.uid,
+                path: docSnap.exists() ? '/dashboard' : '/complete-profile'
+            });
         } catch (error) {
-            console.error(error);
             setError(`Google Sign-In failed: ${error.message}`);
             setLoading(false);
         }
@@ -521,7 +540,7 @@ const Login = () => {
                     <div className="auth-divider">Or sign in with</div>
 
                     {/* Full Width Exclusive Google Button */}
-                    <button onClick={handleGoogleLogin} type="button" className="auth-google-btn" title="Sign in with Google">
+                    <button onClick={handleGoogleLogin} disabled={loading} type="button" className="auth-google-btn" title="Sign in with Google">
                         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style={{ width: '22px', height: '22px' }} />
                         Continue with Google
                     </button>

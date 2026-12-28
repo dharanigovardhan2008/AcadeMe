@@ -1,8 +1,9 @@
 <resources>
     <style name="Launch" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#0753CE</item>
-        <item name="android:windowSplashScreenBackground">#0753CE</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launcher</item>
+        <item name="android:windowBackground">#F7DCEF</item>
+        <item name="android:windowSplashScreenBackground">#F7DCEF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
