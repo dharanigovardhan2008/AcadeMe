@@ -11,6 +11,12 @@ const SplashScreen = () => {
     useEffect(() => {
         if (loading) return;
 
+        // A local launch animation covers startup in the Android shell.
+        if (navigator.userAgent.includes('AcadeMeAndroid/')) {
+            navigate(user ? '/dashboard' : '/login', { replace: true });
+            return;
+        }
+
         const timer = setTimeout(() => {
             if (user) {
                 navigate('/dashboard', { replace: true });

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AcadeMe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font-family:Arial,sans-serif;overflow:hidden;background:#0753ce}
+main{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 18% -20%,#36c9ec,transparent 59%),linear-gradient(160deg,#1079ed,#1248cc 55%,#081e78)}
+.lines{position:absolute;width:100%;height:100%;animation:drift 3s ease-out both}
+.words{text-align:center;position:relative;transform:translateY(-2%);width:min(94vw,60vh)}
+h1{margin:0;font-size:min(16vw,10vh);letter-spacing:-.074em;line-height:1.08;animation:rise .65s .12s both}
+b{color:#a6edff}p{font-size:min(4.3vw,2.9vh);margin: .7em auto 0;letter-spacing:-.02em;animation:rise .55s .4s both}
+small{display:block;font-weight:700;letter-spacing:.27em;font-size:min(2.65vw,1.8vh);animation:rise .52s .76s both}
+hr{border:none;background:linear-gradient(90deg,transparent,#fff9,transparent);width:65%;height:1px;margin: min(8vw,5vh) auto;animation:line .6s .56s both}
+.cap{width:28%;overflow:visible;animation:land .82s both;display:block;margin:0 auto 3%}
+.tassel{transform-origin:92px 22px;animation:swing 1.25s .32s both}
+@keyframes land{0%{transform:translateY(-48px) rotate(-15deg);opacity:0}65%{transform:translateY(4px) rotate(3deg)}100%{transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes swing{0%,100%{transform:rotate(0)}25%{transform:rotate(-34deg)}50%{transform:rotate(17deg)}75%{transform:rotate(-7deg)}}
+@keyframes line{from{transform:scaleX(0)}}
+@keyframes drift{from{transform:scale(1.25) rotate(-6deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+<svg class="lines" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#d4fbff" stroke-width="1.2" aria-hidden="true">
+<g opacity=".23" transform="rotate(-14 195 422)">
+<path d="M-150 185 Q40 175 195 255 Q350 175 540 185 M-150 165 Q40 155 195 235 Q350 155 540 165"/>
+<path d="M-150 620 Q30 610 195 689 Q360 610 540 620 M-150 640 Q30 630 195 709 Q360 630 540 640 M195 689v20"/>
+</g></svg>
+<div class="words">
+<svg class="cap" viewBox="0 0 100 65" aria-hidden="true">
+<path fill="#9eeaff" d="M20 32 50 45 80 32V49Q50 71 20 49Z"/>
+<path fill="white" d="M0 21 50 1 100 21 50 40Z"/>
+<g class="tassel" fill="#ffe49b"><path d="M92 22v23" stroke="#ffe49b" stroke-width="2.6"/><circle cx="92" cy="44" r="3"/><path d="M92 44 88 56H96Z"/></g>
+</svg>
+<h1>Acade<b>Me</b></h1>
+<p>Your academic journey, simplified.</p>
+<hr><small>BY OPSYL</small>
+</div></main></html>

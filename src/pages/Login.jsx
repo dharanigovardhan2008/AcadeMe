@@ -6,10 +6,33 @@ import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, LogIn, ShieldCheck, Eye, EyeOff, GraduationCap } from 'lucide-react';
 
 // --- IMPORTS FOR GOOGLE AUTH ---
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { signInWithPopup, signInWithCredential, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase"; 
 // -------------------------------
+
+async function googleSession() {
+    if (!navigator.userAgent.includes('AcadeMeAndroid/')) {
+        return signInWithPopup(auth, new GoogleAuthProvider());
+    }
+    const identity = window.AcadeMeIdentity;
+    if (!identity) throw new Error('Please update Android System WebView or use email sign-in.');
+    const token = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+            identity.onmessage = null;
+            reject(new Error('Sign-in timed out. Please try again.'));
+        }, 90000);
+        identity.onmessage = ({ data }) => {
+            clearTimeout(timeout);
+            identity.onmessage = null;
+            if (data === 'unconfigured') reject(new Error('This build supports email sign-in only.'));
+            else if (data === 'failed') reject(new Error('Sign-in cancelled or unavailable. Try email instead.'));
+            else resolve(data);
+        };
+        identity.postMessage('google');
+    });
+    return signInWithCredential(auth, GoogleAuthProvider.credential(token));
+}
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -63,8 +86,7 @@ const Login = () => {
     const handleGoogleLogin = async () => {
         setLoading(true);
         try {
-            const provider = new GoogleAuthProvider();
-            const result = await signInWithPopup(auth, provider);
+            const result = await googleSession();
             const user = result.user;
 
             const docRef = doc(db, "users", user.uid);
