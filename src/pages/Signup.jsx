@@ -39,7 +39,7 @@ const Signup = () => {
             setError('');
             setLoading(true);
             await signup(formData);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (error) {
             console.error(error);
             setError('Failed to create an account. Email might be in use.');

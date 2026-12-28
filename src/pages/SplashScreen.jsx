@@ -13,9 +13,9 @@ const SplashScreen = () => {
 
         const timer = setTimeout(() => {
             if (user) {
-                navigate('/dashboard');
+                navigate('/dashboard', { replace: true });
             } else {
-                navigate('/login');
+                navigate('/login', { replace: true });
             }
         }, 3000);
 

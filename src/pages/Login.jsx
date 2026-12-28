@@ -27,7 +27,7 @@ const Login = () => {
     const handleAdminLogin = () => {
         const pin = prompt("Enter Admin PIN:");
         if (pin) {
-            if (verifyAdmin(pin)) navigate('/admin');
+            if (verifyAdmin(pin)) navigate('/admin', { replace: true });
             else alert("Invalid PIN");
         }
     };
@@ -56,7 +56,7 @@ const Login = () => {
     useEffect(() => {
         if (user && awaitingEmailLogin) {
             setAwaitingEmailLogin(false);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         }
     }, [user, awaitingEmailLogin, navigate]);
 
@@ -71,9 +71,9 @@ const Login = () => {
             const docSnap = await getDoc(docRef);
 
             if (docSnap.exists()) {
-                navigate('/dashboard');
+                navigate('/dashboard', { replace: true });
             } else {
-                navigate('/complete-profile'); 
+                navigate('/complete-profile', { replace: true }); 
             }
         } catch (error) {
             console.error(error);
