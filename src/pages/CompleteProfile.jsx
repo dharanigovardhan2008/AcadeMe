@@ -42,7 +42,7 @@ const CompleteProfile = () => {
             alert("Passwords do not match!");
             return;
         }
-        if (formData.password.length < 6) {
+        if (formData.password && formData.password.length < 6) {
             alert("Password must be at least 6 characters.");
             return;
         }
@@ -50,7 +50,7 @@ const CompleteProfile = () => {
         setLoading(true);
         try {
             // 1. Update the password for the Google User
-            await updatePassword(user, formData.password);
+            if (formData.password) await updatePassword(user, formData.password);
 
             // 2. Save all data to Firestore
             await setDoc(doc(db, "users", user.uid), {
@@ -61,7 +61,7 @@ const CompleteProfile = () => {
                 year: formData.year,
                 regNo: formData.regNo,
                 createdAt: new Date().toISOString()
-            });
+            }, { merge: true });
 
             // 3. Navigate to dashboard
             // Using window.location.href ensures a full refresh so AuthContext updates correctly
@@ -143,10 +143,9 @@ const CompleteProfile = () => {
                         <GlassInput
                             icon={Lock}
                             type="password"
-                            placeholder="New Password"
+                            placeholder="New Password (optional)"
                             value={formData.password}
                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                            required
                             style={{ marginBottom: '1rem' }}
                         />
                         <GlassInput
@@ -155,7 +154,6 @@ const CompleteProfile = () => {
                             placeholder="Confirm Password"
                             value={formData.confirmPassword}
                             onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                            required
                         />
                     </div>
 

@@ -32,7 +32,7 @@ const calcPlan = (total, attended, target = TARGET) => {
   const safe = pct >= target * 100;
 
   if (safe) {
-    const x = Math.floor(a / target - t);
+    const x = Math.floor((a * 5) / 4) - t; // 80% = 4/5, whole numbers avoid rounding errors
     const bunk = Math.max(0, x);
     return {
       total: t,
@@ -44,7 +44,7 @@ const calcPlan = (total, attended, target = TARGET) => {
       need: 0,
     };
   } else {
-    const y = Math.ceil((target * t - a) / (1 - target));
+    const y = 4 * t - 5 * a;
     const need = Math.max(0, y);
     return {
       total: t,
@@ -140,7 +140,7 @@ const AttendanceTracker = () => {
 
   useEffect(() => {
     return () => {
-      Object.values(timersRef.current).forEach((t) => clearTimeout(t));
+      Object.values(timersRef.current).forEach(({ t, run }) => { clearTimeout(t); run(); }); // save pending taps
       timersRef.current = {};
     };
   }, []);
@@ -148,10 +148,12 @@ const AttendanceTracker = () => {
   const queuePersist = useCallback(
     (id, total, attended) => {
       if (!id) return;
-      if (timersRef.current[id]) clearTimeout(timersRef.current[id]);
-      timersRef.current[id] = setTimeout(() => {
-        updateAttendance(id, total, attended);
-      }, 300);
+      if (timersRef.current[id]) clearTimeout(timersRef.current[id].t);
+      const run = () => {
+        delete timersRef.current[id];
+        updateAttendance(id, total, attended).catch(() => alert('Could not save attendance. Check your internet.'));
+      };
+      timersRef.current[id] = { run, t: setTimeout(run, 300) };
     },
     [updateAttendance]
   );
@@ -187,6 +189,15 @@ const AttendanceTracker = () => {
     },
     [queuePersist]
   );
+
+  const [undo, setUndo] = useState(null);
+  const handleUndo = () => {
+    const { id, total, attended } = undo;
+    overridesRef.current[id] = { type: 'update', total, attended };
+    setLocalSubjects((prev) => prev.map((s) => (s.id === id ? { ...s, total, attended } : s)));
+    queuePersist(id, total, attended);
+    setUndo(null);
+  };
 
   const handleDeleteClick = useCallback((subj) => {
     if (!subj?.id) return;
@@ -764,6 +775,16 @@ const AttendanceTracker = () => {
     @media (prefers-reduced-motion: reduce) {
       .premium-container, .add-form, .confirm-row, .rmodal-overlay { animation: none !important; transition: none !important; }
     }
+    .list-item { flex-direction: column !important; align-items: stretch !important; background: #fff; border: 1px solid #E5E7EB !important; border-radius: 20px; padding: 1rem !important; margin-bottom: .75rem; }
+    .item-index { display: none; }
+    .att-bar { position: relative; height: 8px; border-radius: 8px; background: #E5E7EB; margin: 6px 0; }
+    .att-bar i { display: block; height: 100%; border-radius: 8px; transition: width .3s; }
+    .att-bar b { position: absolute; left: 80%; top: -3px; width: 2px; height: 14px; background: #111827; }
+    .att-msg { margin: 0 0 8px; font-size: .85rem; font-weight: 700; }
+    .item-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: .75rem; }
+    .action-group { display: flex; flex: 1 1 100%; gap: 8px; }
+    .action-btn.present, .action-btn.absent { flex: 1; width: auto !important; height: 44px !important; gap: 6px; border-radius: 12px !important; font-weight: 700; }
+    .att-undo { border: 0; background: none; color: #0071E3; font-weight: 700; padding: 8px; cursor: pointer; }
   `;
 
   return (
@@ -930,6 +951,8 @@ const AttendanceTracker = () => {
                       <div className="item-subtitle" style={{marginBottom: '0.4rem'}}>
                         Attended: {s.attended} / {s.total} classes
                       </div>
+                      <div className="att-bar" aria-hidden="true"><i style={{ width: `${plan.pct}%`, background: safe ? '#10B981' : '#EF4444' }} /><b /></div>
+                      <p className="att-msg" style={{ color: safe ? '#047857' : '#B91C1C' }}>{plan.msg}</p>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                           {s.courseCode && <span className="item-meta-pill" style={{background: '#F3F4F6', color: '#4B5563'}}>{s.courseCode}</span>}
                           {s.facultyName && <span className="item-meta-pill" style={{background: '#F0FDFA', color: '#0F766E'}}>{s.facultyName}</span>}
@@ -948,12 +971,13 @@ const AttendanceTracker = () => {
                           {Math.round(plan.pct)}%
                         </div>
 
+                        {undo?.id === s.id && <button className="att-undo" onClick={handleUndo}>Undo</button>}
                         <div className="action-group">
-                          <button className="action-btn present" onClick={() => markPresent(s.id)} title="Mark Present" disabled={isDeleting}>
-                            <Check size={18} />
+                          <button className="action-btn present" onClick={() => { setUndo({ id: s.id, total: s.total, attended: s.attended }); markPresent(s.id); }} title="Mark Present" disabled={isDeleting}>
+                            <Check size={18} /> Present
                           </button>
-                          <button className="action-btn absent" onClick={() => markAbsent(s.id)} title="Mark Absent" disabled={isDeleting}>
-                            <X size={18} />
+                          <button className="action-btn absent" onClick={() => { setUndo({ id: s.id, total: s.total, attended: s.attended }); markAbsent(s.id); }} title="Mark Absent" disabled={isDeleting}>
+                            <X size={18} /> Absent
                           </button>
                           <button className="action-btn delete" onClick={() => handleDeleteClick(s)} title="Remove Subject" disabled={isDeleting}>
                             <Trash2 size={16} />

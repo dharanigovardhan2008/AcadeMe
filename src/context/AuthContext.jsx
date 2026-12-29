@@ -27,11 +27,9 @@ export const AuthProvider = ({ children }) => {
             const parsed = JSON.parse(cachedUser);
             setUser(parsed);
             // Check Admin Status from cache
-            const storedAdminUid = localStorage.getItem('edutrackr_admin_uid');
             const isAuthorizedAdmin = 
                 (parsed.email === 'palerugopi2008@gmail.com') || 
-                (parsed.role === 'admin') || 
-                (storedAdminUid === parsed.uid);
+                (parsed.role === 'admin');
             setIsAdmin(isAuthorizedAdmin);
         }
 
@@ -51,6 +49,7 @@ export const AuthProvider = ({ children }) => {
                             alert("Your account has been blocked by the admin.");
                             setUser(null);
                             setIsAdmin(false);
+                            window.location.reload();
                             localStorage.removeItem('edutrackr_admin_uid');
                             localStorage.removeItem('edutrackr_user');
                         } else {
@@ -61,11 +60,9 @@ export const AuthProvider = ({ children }) => {
                             localStorage.setItem('edutrackr_user', JSON.stringify(fullUserData));
 
                             // ADMIN CHECK LOGIC (Preserved from your code)
-                            const storedAdminUid = localStorage.getItem('edutrackr_admin_uid');
                             const isAuthorizedAdmin =
                                 (currentUser.email === 'palerugopi2008@gmail.com') ||
-                                (userData.role === 'admin') ||
-                                (storedAdminUid === currentUser.uid);
+                                (userData.role === 'admin');
 
                             setIsAdmin(isAuthorizedAdmin);
                         }
@@ -205,23 +202,8 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const verifyAdmin = (pin) => {
-        if (pin === '235312493') {
-            setIsAdmin(true);
-            if (user) {
-                localStorage.setItem('edutrackr_admin_uid', user.uid);
-                // Also update local user object so UI reflects admin status immediately
-                const updatedUser = { ...user, role: 'admin' };
-                setUser(updatedUser);
-                localStorage.setItem('edutrackr_user', JSON.stringify(updatedUser));
-            }
-            return true;
-        }
-        return false;
-    };
-
     return (
-        <AuthContext.Provider value={{ user, isAdmin, login, googleLogin, signup, logout, verifyAdmin, loading }}>
+        <AuthContext.Provider value={{ user, isAdmin, login, googleLogin, signup, logout, loading }}>
             {!loading && children}
         </AuthContext.Provider>
     );

@@ -69,6 +69,7 @@ export const DataProvider = ({ children }) => {
 
     // ── Fetch faculty (global, cached) ───────────────────────────────────────
     useEffect(() => {
+        if (!user?.uid) return;
         (async () => {
             try {
                 const cached = getCache('faculty_list');
@@ -79,7 +80,7 @@ export const DataProvider = ({ children }) => {
                 setCache('faculty_list', list);
             } catch (e) { console.error('fetch faculty:', e); }
         })();
-    }, []);
+    }, [user?.uid]);
 
     // ── Fetch courses (branch-scoped, cached) ────────────────────────────────
     const fetchCourses = useCallback(async (forceRefresh = false) => {

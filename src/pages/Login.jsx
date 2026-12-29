@@ -3,10 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Mail, Lock, LogIn, ShieldCheck, Eye, EyeOff, GraduationCap } from 'lucide-react';
+import { Mail, Lock, LogIn, Eye, EyeOff, GraduationCap } from 'lucide-react';
 
 // --- IMPORTS FOR GOOGLE AUTH ---
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase"; 
 // -------------------------------
@@ -17,20 +17,12 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const { login, verifyAdmin, user } = useAuth();
+    const { login, user } = useAuth();
     const navigate = useNavigate();
     // Tracks that we just did an email/password login and are waiting for
     // AuthContext's `user` to populate. Kept separate from Google login,
     // which handles its own /dashboard vs /complete-profile routing below.
     const [awaitingEmailLogin, setAwaitingEmailLogin] = useState(false);
-
-    const handleAdminLogin = () => {
-        const pin = prompt("Enter Admin PIN:");
-        if (pin) {
-            if (verifyAdmin(pin)) navigate('/admin', { replace: true });
-            else alert("Invalid PIN");
-        }
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -489,7 +481,7 @@ const Login = () => {
                             </button>
                         </div>
 
-                        <span className="auth-forgot">Forgot password?</span>
+                        <span className="auth-forgot" role="button" tabIndex={0} onClick={async () => { if (!email) return setError('Enter your email first.'); try { await sendPasswordResetEmail(auth, email); alert('Password reset email sent.'); } catch { setError('Could not send reset email.'); } }}>Forgot password?</span>
 
                         <button type="submit" className="auth-submit-btn">
                             Get Started
@@ -502,10 +494,6 @@ const Login = () => {
                     <button onClick={handleGoogleLogin} type="button" className="auth-google-btn" title="Sign in with Google">
                         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style={{ width: '22px', height: '22px' }} />
                         Continue with Google
-                    </button>
-
-                    <button onClick={handleAdminLogin} className="auth-admin-btn" title="Admin Access">
-                        <ShieldCheck size={18} />
                     </button>
 
                 </div>

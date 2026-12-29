@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn() && (request.auth.token.email == 'palerugopi2008@gmail.com'
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin');
+    }
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if own(uid) && request.resource.data.get('role', 'student') == 'student';
+      allow update: if (own(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isBlocked'])) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    match /users/{uid}/{sub}/{id} { allow read, write: if own(uid) || isAdmin(); }
+    match /facultyReviews/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.reviewerId == request.auth.uid;
+      allow update: if signedIn() && (resource.data.reviewerId == request.auth.uid
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes', 'comments', 'likeAwarded'])
+        || isAdmin());
+      allow delete: if signedIn() && (resource.data.reviewerId == request.auth.uid || isAdmin());
+    }
+    match /fcm_tokens/{uid} { allow read, write: if own(uid) || isAdmin(); }
+    match /notifications/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /faculty/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /courses/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /resources/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /updates/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /classrooms/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /appData/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /attendance_reminders/{id} { allow read, write: if isAdmin(); }
+    match /admin_broadcasts/{id} { allow read, write: if isAdmin(); }
+  }
+}

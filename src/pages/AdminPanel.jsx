@@ -250,7 +250,7 @@ const OverviewTab = ({ setActiveTab }) => {
                 const qU = query(collection(db,"users"),orderBy("createdAt","desc"),limit(5));
                 const snap = await getDocs(qU);
                 setRecentUsers(snap.docs.map(d=>({id:d.id,...d.data()})));
-            } catch(e){} finally { setLoading(false); }
+            } catch(e){ alert('Failed: ' + e.message) } finally { setLoading(false); }
         };
         getStats();
     },[]);
@@ -319,7 +319,7 @@ const UserManagement = () => {
         try {
             const snap = await getDocs(collection(db, "users"));
             setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-        } catch (e) {} finally { setLoading(false); }
+        } catch(e){ alert('Failed: ' + e.message) } finally { setLoading(false); }
     };
     useEffect(() => { fetchUsers(); }, []);
 
@@ -397,17 +397,17 @@ const UserManagement = () => {
 // ─── FACULTY MANAGEMENT ──────────────────────────────────────────────────────
 const FacultyManagement = () => {
     const { faculty } = useData();
-    const [form, setForm] = useState({ name:'', designation:'', mobile:'', branch:'CSE' });
+    const [form, setForm] = useState({ name:'', designation:'', phone:'', department:'CSE' });
     const [loading, setLoading] = useState(false);
 
     const handleAdd = async (e) => {
         e.preventDefault(); setLoading(true);
-        try { await addDoc(collection(db,"faculty"),form); setForm({name:'',designation:'',mobile:'',branch:'CSE'}); alert("Faculty added!"); }
-        catch(e){} setLoading(false);
+        try { await addDoc(collection(db,"faculty"),form); setForm({name:'',designation:'',phone:'',department:'CSE'}); alert("Faculty added!"); }
+        catch(e){ alert('Failed: ' + e.message) } setLoading(false);
     };
     const handleDelete = async (id) => {
         if(!window.confirm("Delete?")) return;
-        try { await deleteDoc(doc(db,"faculty",id)); } catch(e){}
+        try { await deleteDoc(doc(db,"faculty",id)); } catch(e){ alert('Failed: ' + e.message) }
     };
 
     return (
@@ -420,10 +420,10 @@ const FacultyManagement = () => {
                         <div><label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'6px', display:'block'}}>Designation</label><input required value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})} className="premium-input" placeholder="e.g. Assistant Professor"/></div>
                     </div>
                     <div className="form-grid">
-                        <div><label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'6px', display:'block'}}>Mobile</label><input required type="tel" value={form.mobile} onChange={e=>setForm({...form,mobile:e.target.value})} className="premium-input" placeholder="Contact Number"/></div>
+                        <div><label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'6px', display:'block'}}>Mobile</label><input required type="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="premium-input" placeholder="Contact Number"/></div>
                         <div>
                             <label style={{fontSize:'0.85rem', fontWeight:'600', color:'#6B7280', marginBottom:'6px', display:'block'}}>Branch</label>
-                            <select value={form.branch} onChange={e=>setForm({...form,branch:e.target.value})} className="premium-input">
+                            <select value={form.department} onChange={e=>setForm({...form,branch:e.target.value})} className="premium-input">
                                 {['CSE','ECE','EEE','MECH','CIVIL','IT','AIML','AIDS'].map(b=><option key={b} value={b}>{b}</option>)}
                             </select>
                         </div>
@@ -438,7 +438,7 @@ const FacultyManagement = () => {
                     {faculty.map((f, i)=>(
                         <ListItem 
                             key={f.id} index={i+1} title={f.name} 
-                            subtitle={`${f.designation} • ${f.mobile}`}
+                            subtitle={`${f.designation} • ${f.phone || f.mobile || "-"}`}
                             sideInfo={<span style={{fontSize:'0.75rem', fontWeight:'700', color:'#3B82F6', background:'#DBEAFE', padding:'4px 10px', borderRadius:'999px'}}>{f.branch}</span>}
                             actions={<PillButton onClick={()=>handleDelete(f.id)} variant="danger"><Trash2 size={14}/> <span className="hide-on-mobile">Remove</span></PillButton>}
                         />
@@ -484,7 +484,7 @@ const CoursesManagement = () => {
                 const firstBranch = [...new Set(list.map(c => c.branch).filter(Boolean))].sort()[0];
                 setMandatoryBranch(firstBranch || '');
             }
-        } catch(e) {} finally { setLoading(false); }
+        } catch(e){ alert('Failed: ' + e.message) } finally { setLoading(false); }
     };
     useEffect(() => { fetchCourses(); }, []);
 
@@ -512,12 +512,12 @@ const CoursesManagement = () => {
             }
             clearCoursesCache(formData.branch.toUpperCase());
             setShowForm(false);
-        } catch(e) {} finally { setSaving(false); }
+        } catch(e){ alert('Failed: ' + e.message) } finally { setSaving(false); }
     };
 
     const handleDelete = async (id, name, branch) => {
         if (!window.confirm(`Delete ${name}?`)) return;
-        try { await deleteDoc(doc(db, "courses", id)); setAllCourses(prev => prev.filter(c => c.id !== id)); clearCoursesCache(branch); } catch(e) {}
+        try { await deleteDoc(doc(db, "courses", id)); setAllCourses(prev => prev.filter(c => c.id !== id)); clearCoursesCache(branch); } catch(e){ alert('Failed: ' + e.message) }
     };
 
     const handleAddBranch = async () => {
@@ -529,7 +529,7 @@ const CoursesManagement = () => {
             const ref = await addDoc(collection(db, "courses"), p);
             setAllCourses(prev => [...prev, { id: ref.id, ...p }]);
             setNewBranchName(''); setShowNewBranch(false); setMandatoryBranch(name);
-        } catch(e) {} finally { setSaving(false); }
+        } catch(e){ alert('Failed: ' + e.message) } finally { setSaving(false); }
     };
 
     return (
@@ -666,7 +666,7 @@ const ResourcesManagement = () => {
     const BRANCHES = ['CSE','IT','AIML','AIDS','ECE','EEE','MECH','CIVIL','BT','BME','BI','CSE-Bio','CSE-AI','CSE-DS'];
     
     const fetchResources = async () => {
-        try { const snap = await getDocs(collection(db,"resources")); setResources(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){}
+        try { const snap = await getDocs(collection(db,"resources")); setResources(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){ alert('Failed: ' + e.message) }
     };
     useEffect(()=>{ fetchResources(); },[]);
 
@@ -677,7 +677,7 @@ const ResourcesManagement = () => {
         if(!newR.branches.length){ alert("Select at least one branch."); return; }
         setLoading(true);
         try { await addDoc(collection(db,"resources"),{...newR,createdAt:new Date().toISOString()}); setNewR({title:'',type:'concept-map',url:'',branches:[]}); alert("Added!"); fetchResources(); }
-        catch(e){} setLoading(false);
+        catch(e){ alert('Failed: ' + e.message) } setLoading(false);
     };
 
     return (
@@ -835,13 +835,13 @@ const UpdatesManagement = () => {
     const [updates, setUpdates] = useState([]);
     const [form, setForm] = useState({ title:'', message:'', link:'' });
     const fetchUpdates = async () => {
-        try { const snap = await getDocs(collection(db,"updates")); const list = snap.docs.map(d=>({id:d.id,...d.data()})); list.sort((a,b)=>new Date(b.date)-new Date(a.date)); setUpdates(list); } catch(e){}
+        try { const snap = await getDocs(collection(db,"updates")); const list = snap.docs.map(d=>({id:d.id,...d.data()})); list.sort((a,b)=>new Date(b.date)-new Date(a.date)); setUpdates(list); } catch(e){ alert('Failed: ' + e.message) }
     };
     useEffect(()=>{ fetchUpdates(); },[]);
 
     const post = async (e) => {
         e.preventDefault();
-        try { await addDoc(collection(db,"updates"),{...form,date:new Date().toISOString()}); setForm({title:'',message:'',link:''}); fetchUpdates(); alert("Posted!"); } catch(e){}
+        try { await addDoc(collection(db,"updates"),{...form,date:new Date().toISOString()}); setForm({title:'',message:'',link:''}); fetchUpdates(); alert("Posted!"); } catch(e){ alert('Failed: ' + e.message) }
     };
     const del = async (id) => { if(!window.confirm("Delete?")) return; await deleteDoc(doc(db,"updates",id)); fetchUpdates(); };
     
@@ -884,13 +884,13 @@ const ReviewsManagement = () => {
     
     const fetchReviews = async () => {
         setLoading(true);
-        try { const q = query(collection(db,"facultyReviews"),orderBy("createdAt","desc")); const snap = await getDocs(q); setReviews(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){} setLoading(false);
+        try { const q = query(collection(db,"facultyReviews"),orderBy("createdAt","desc")); const snap = await getDocs(q); setReviews(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){ alert('Failed: ' + e.message) } setLoading(false);
     };
     useEffect(()=>{ fetchReviews(); },[]);
     
     const del = async (id) => {
         if(!window.confirm("Delete?")) return;
-        try { await deleteDoc(doc(db,"facultyReviews",id)); setReviews(p=>p.filter(r=>r.id!==id)); } catch(e){}
+        try { await deleteDoc(doc(db,"facultyReviews",id)); setReviews(p=>p.filter(r=>r.id!==id)); } catch(e){ alert('Failed: ' + e.message) }
     };
     
     return (
@@ -938,7 +938,7 @@ const MessagesTab = () => {
     
     const fetchMsgs = async () => {
         setLoading(true);
-        try { const q = query(collection(db,"notifications"),orderBy("createdAt","desc")); const snap = await getDocs(q); setMsgs(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){} setLoading(false);
+        try { const q = query(collection(db,"notifications"),orderBy("createdAt","desc")); const snap = await getDocs(q); setMsgs(snap.docs.map(d=>({id:d.id,...d.data()}))); } catch(e){ alert('Failed: ' + e.message) } setLoading(false);
     };
     useEffect(()=>{ fetchMsgs(); },[]);
     
@@ -1121,11 +1121,11 @@ const ClassroomsManagement = () => {
 
 // ─── MAIN ADMIN PANEL ─────────────────────────────────────────────────────────
 const AdminPanel = () => {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('overview');
 
-    useEffect(()=>{ if(!authLoading&&(!user||user.role!=='admin')) navigate('/dashboard'); },[user,authLoading,navigate]);
+    useEffect(()=>{ if(!authLoading&&(!user||!isAdmin)) navigate('/dashboard'); },[user,authLoading,navigate]);
 
     const TABS = [
         {id:'overview',label:'Overview'}, {id:'user management',label:'Users'}, 
@@ -1136,7 +1136,7 @@ const AdminPanel = () => {
     ];
 
     if(authLoading) return <div style={{textAlign:'center',padding:'50px', color: '#6B7280'}}>Checking permissions...</div>;
-    if(!user||user.role!=='admin') return null;
+    if(!user||!isAdmin) return null;
 
     return (
         <div className="admin-wrap">

@@ -1,3 +1,4 @@
+import { cgpaOf } from '../utils/cgpa';
 import React, { useState, useEffect } from 'react';
 import { 
     User, Mail, Phone, Edit2, Shield, LogOut, Hash, 
@@ -293,12 +294,7 @@ const Profile = () => {
         } catch (error) { console.error(error); alert("Failed to process image."); setLoadingAvatar(false); }
     };
 
-    const currentCGPA = (() => {
-        if (!cgpaSubjects?.length) return '0.00';
-        const gradePoints = { S: 10, A: 9, B: 8, C: 7, D: 6, E: 5, F: 0 };
-        const total = cgpaSubjects.reduce((sum, s) => sum + (gradePoints[s.grade] || 0), 0);
-        return (total / cgpaSubjects.length).toFixed(2);
-    })();
+    const currentCGPA = cgpaOf(cgpaSubjects).toFixed(2);
 
     const currentAttendance = (() => {
         if (!attendanceSubjects?.length) return 0;

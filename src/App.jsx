@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -13,21 +13,20 @@ import NotificationPrompt from "./components/NotificationPrompt";
 import SplashScreen from "./pages/SplashScreen";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Dashboard from "./pages/Dashboard";
-import CGPACalculator from "./pages/CGPACalculator";
-import MandatoryCourses from "./pages/MandatoryCourses";
-import AttendanceTracker from "./pages/AttendanceTracker";
-import FacultyDirectory from "./pages/FacultyDirectory";
-import ResourcesHub from "./pages/ResourcesHub";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
-import AdminPanel from "./pages/AdminPanel";
-import CompleteProfile from "./pages/CompleteProfile";
-import FacultyReviews from "./pages/FacultyReviews";
-import CommonCourses from "./pages/CommonCourses";
-import Leaderboard from "./pages/Leaderboard";
-import ClassroomFinder from "./pages/ClassroomFinder";
-import COChecklist from "./pages/COChecklist";
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CGPACalculator = lazy(() => import("./pages/CGPACalculator"));
+const MandatoryCourses = lazy(() => import("./pages/MandatoryCourses"));
+const AttendanceTracker = lazy(() => import("./pages/AttendanceTracker"));
+const FacultyDirectory = lazy(() => import("./pages/FacultyDirectory"));
+const ResourcesHub = lazy(() => import("./pages/ResourcesHub"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Settings = lazy(() => import("./pages/Settings"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
+const FacultyReviews = lazy(() => import("./pages/FacultyReviews"));
+const CommonCourses = lazy(() => import("./pages/CommonCourses"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const ClassroomFinder = lazy(() => import("./pages/ClassroomFinder"));
 
 // ── ProtectedRoute ───────────────────────────────────────────────────────────
 const ProtectedRoute = ({ children }) => {
@@ -149,6 +148,7 @@ const AppContent = () => {
     <>
       <NotificationPrompt />
 
+      <Suspense fallback={<p style={{ textAlign: "center", padding: "3rem" }}>Loading…</p>}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<SplashScreen />} />
@@ -274,15 +274,6 @@ const AppContent = () => {
         />
 
         <Route
-          path="/co-checklist"
-          element={
-            <ProtectedRoute>
-              <COChecklist />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
           path="/leaderboard"
           element={
             <ProtectedRoute>
@@ -296,6 +287,7 @@ const AppContent = () => {
           element={<Navigate to="/login" replace />}
         />
       </Routes>
+      </Suspense>
     </>
   );
 };

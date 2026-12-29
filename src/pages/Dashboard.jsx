@@ -1,3 +1,4 @@
+import { cgpaOf } from '../utils/cgpa';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -109,7 +110,7 @@ const Dashboard = () => {
     // ── Local To-Do State ─────────────────────────────────────────────────────
     const [todos, setTodos] = useState(() => {
         try {
-            const saved = localStorage.getItem('dash_local_todos');
+            const saved = localStorage.getItem(`dash_local_todos_${user?.uid}`);
             return saved ? JSON.parse(saved) : [
                 { id: 1, text: 'Complete Lab Report', done: false },
                 { id: 2, text: 'Review Mathematics Notes', done: true }
@@ -125,7 +126,7 @@ const Dashboard = () => {
 
     useEffect(() => {
         try {
-            localStorage.setItem('dash_local_todos', JSON.stringify(todos));
+            localStorage.setItem(`dash_local_todos_${user?.uid}`, JSON.stringify(todos));
         } catch {}
     }, [todos]);
 
@@ -196,7 +197,7 @@ const Dashboard = () => {
                 feedback: promptFeedback || 'Submitted via quick dashboard review prompt.',
                 createdAt: new Date().toISOString(),
                 reviewerName: user?.name || 'Student',
-                reviewerEmail: user?.email || '',
+                reviewerEmail: null,
                 reviewerId: user?.uid || '',
                 facultyType: 'Moderate',
                 minInternals: 40,
@@ -271,11 +272,7 @@ const Dashboard = () => {
         setSelectedPointId(null);
     }, [activeTab]);
 
-    const cgpa = (() => {
-        if (!cgpaSubjects?.length) return 0;
-        const gp = { S: 10, A: 9, B: 8, C: 7, D: 6, E: 5, F: 0 };
-        return +(cgpaSubjects.reduce((s, x) => s + (gp[x.grade] || 0), 0) / cgpaSubjects.length).toFixed(2);
-    })();
+    const cgpa = +cgpaOf(cgpaSubjects).toFixed(2);
 
     const attendanceStats = (() => {
         if (!attendanceSubjects?.length) return { lowestPct: 0, lowestName: '', below80: [] };

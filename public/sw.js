@@ -14,7 +14,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  console.log("📩 Background notification:", payload);
+  if (payload.notification) return; // FCM already shows it
 
   const title = payload.notification?.title || payload.data?.title || "AcadeMe";
   // data.url / data.type come from notify.py — used to deep-link on click

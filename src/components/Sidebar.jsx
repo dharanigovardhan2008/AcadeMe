@@ -27,7 +27,6 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         { path: '/calc',           label: 'CGPA Calculator',   icon: Calculator,    special: false },
         { path: '/attendance',     label: 'Attendance',        icon: Calendar,      special: false },
         { path: '/classrooms',     label: 'Classrooms',        icon: MapPin,        special: false },
-        { path: '/co-checklist',   label: "CO's Checklist",    icon: ClipboardCheck,special: false },
         { path: '/faculty',        label: 'Faculty Directory', icon: Users,         special: false },
         { path: '/reviews',        label: 'Faculty Reviews',   icon: MessageSquare, special: false },
         { path: '/resources',      label: 'Resources Hub',     icon: BookOpen,      special: false },

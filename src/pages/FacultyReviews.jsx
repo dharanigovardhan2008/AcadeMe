@@ -125,9 +125,9 @@ const FacultyReviews = () => {
             if (isLiked) {
                 await updateDoc(ref, { likes: arrayRemove(currentUser.uid) });
             } else {
-                await updateDoc(ref, { likes: arrayUnion(currentUser.uid), dislikes: arrayRemove(currentUser.uid) });
-                if (awardPoints) await awardPoints(currentUser.uid, currentUser.displayName || user?.name, POINTS.LIKE_REVIEW, 'Liked a review');
-                showToast(POINTS.LIKE_REVIEW, 'Liked a review');
+                await updateDoc(ref, { likes: arrayUnion(currentUser.uid), dislikes: arrayRemove(currentUser.uid), likeAwarded: arrayUnion(currentUser.uid) });
+                if (awardPoints && !review.likeAwarded?.includes(currentUser.uid)) await awardPoints(currentUser.uid, currentUser.displayName || user?.name, POINTS.LIKE_REVIEW, 'Liked a review');
+                if (!review.likeAwarded?.includes(currentUser.uid)) showToast(POINTS.LIKE_REVIEW, 'Liked a review');
             }
         } catch (e) { console.error(e); fetchReviews(); }
     };
@@ -181,7 +181,7 @@ const FacultyReviews = () => {
                     ...dataToSave, likes: [], dislikes: [], comments: [],
                     reviewerId: currentUser.uid,
                     reviewerName: currentUser.displayName || user?.name || "Unknown Student",
-                    reviewerEmail: currentUser.email || "No Email",
+                    reviewerEmail: null,
                     createdAt: new Date().toISOString(),
                 });
                 if (awardPoints) await awardPoints(currentUser.uid, currentUser.displayName || user?.name, POINTS.SUBMIT_REVIEW, 'Submitted a faculty review');

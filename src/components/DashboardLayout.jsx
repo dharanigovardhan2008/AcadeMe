@@ -14,7 +14,7 @@ const DashboardLayout = ({ children }) => {
                 minHeight: '100vh',
                 width: '100%',
                 position: 'relative',
-                background: 'linear-gradient(135deg, #FFDCE8 0%, #F5E6FF 40%, #E6F0FF 100%)',
+                background: '#F5F5F7',
             }}
         >
             {/* Dark Overlay Backdrop - Visible when Sidebar is open on ANY screen size */}
@@ -38,6 +38,7 @@ const DashboardLayout = ({ children }) => {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%' }}>
                 <TopBar toggleSidebar={toggleSidebar} />
                 <main style={{ flex: 1, overflowY: 'auto' }}>
+                    <style>{`main>div{background:#F5F5F7!important}.calc-mesh-bg,.mc-mesh-bg,.cc-mesh-bg,.dash-bg-blob{display:none}`}</style>
                     {children}
                 </main>
             </div>
